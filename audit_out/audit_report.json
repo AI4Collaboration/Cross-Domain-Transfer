@@ -1,0 +1,135 @@
+{
+  "format": {
+    "no_options": 0,
+    "gold_not_in_opts": 0,
+    "noncontiguous_opts": 2,
+    "too_few_opts": 0,
+    "no_instruction": 0,
+    "empty_stem": 0,
+    "dup_option_text": 3313
+  },
+  "answer_leak": {
+    "boxed_gold_in_stem": 0,
+    "answer_is_phrase": 0,
+    "marked_correct": 2,
+    "gold_letter_called_out": 0
+  },
+  "_leak_examples": {
+    "marked_correct": [
+      5426,
+      12622
+    ]
+  },
+  "_fmt_examples": {
+    "noncontiguous_opts": [
+      5574,
+      14634
+    ],
+    "dup_option_text": [
+      0,
+      7,
+      9,
+      22,
+      23
+    ]
+  },
+  "gold_distribution": {
+    "A": 5266,
+    "B": 5278,
+    "C": 4338,
+    "D": 2139,
+    "E": 965,
+    "F": 561,
+    "G": 404,
+    "H": 271,
+    "I": 212,
+    "J": 366
+  },
+  "internal": {
+    "exact_input": 0,
+    "exact_stem": 15,
+    "near_dup_0.6": 24,
+    "near_examples": [
+      [
+        105,
+        14325,
+        0.846
+      ],
+      [
+        160,
+        9493,
+        0.84
+      ],
+      [
+        197,
+        8025,
+        0.829
+      ],
+      [
+        115,
+        8275,
+        0.786
+      ],
+      [
+        181,
+        484,
+        0.784
+      ],
+      [
+        143,
+        9178,
+        0.761
+      ],
+      [
+        52,
+        4260,
+        0.757
+      ],
+      [
+        117,
+        694,
+        0.739
+      ],
+      [
+        130,
+        8537,
+        0.722
+      ],
+      [
+        28,
+        14286,
+        0.721
+      ]
+    ]
+  },
+  "external": {
+    "GPQA-diamond(physics)": {
+      "n": 86,
+      "exact": 0,
+      "near_0.8": 0,
+      "near_0.6": 0,
+      "examples": []
+    },
+    "GPQA-diamond(ALL)": {
+      "n": 198,
+      "exact": 0,
+      "near_0.8": 0,
+      "near_0.6": 0,
+      "examples": []
+    },
+    "MMLU-Pro(physics)": {
+      "n": 1299,
+      "exact": 0,
+      "near_0.8": 0,
+      "near_0.6": 0,
+      "examples": []
+    },
+    "SuperGPQA(physics)": {
+      "n": 2845,
+      "exact": 0,
+      "near_0.8": 0,
+      "near_0.6": 0,
+      "examples": []
+    }
+  }
+}

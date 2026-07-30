@@ -1,0 +1,358 @@
+diff --git a/verl/single_controller/ray/base.py b/verl/single_controller/ray/base.py
+index e232d4e6..0ab50d62 100644
+--- a/verl/single_controller/ray/base.py
++++ b/verl/single_controller/ray/base.py
+@@ -37,11 +37,29 @@ def get_random_string(length: int) -> str:
+ def func_generator(self, method_name, dispatch_fn, collect_fn, execute_fn, blocking):
+ 
+     def func(*args, **kwargs):
++        import time
++        t0 = time.time()
++        print(f"[WorkerGroup] {method_name} dispatching...", flush=True)
+         args, kwargs = dispatch_fn(self, *args, **kwargs)
++        print(f"[WorkerGroup] {method_name} executing on {len(self._workers)} workers...", flush=True)
+         output = execute_fn(method_name, *args, **kwargs)
+         if blocking:
+-            output = ray.get(output)
++            print(f"[WorkerGroup] {method_name} waiting ray.get on {len(output)} refs...", flush=True)
++            # Try with timeout to detect hangs
++            import ray
++            ready, not_ready = ray.wait(output, num_returns=len(output), timeout=600)
++            if not_ready:
++                print(f"[WorkerGroup] {method_name} TIMEOUT: {len(ready)}/{len(output)} ready, {len(not_ready)} stuck", flush=True)
++                # Identify which workers are stuck
++                for i, ref in enumerate(output):
++                    if ref in not_ready:
++                        print(f"[WorkerGroup] {method_name} worker {i} is stuck (ref={ref})", flush=True)
++                output = ray.get(output)
++            else:
++                output = ray.get(output)
++            print(f"[WorkerGroup] {method_name} ray.get done in {time.time()-t0:.1f}s", flush=True)
+         output = collect_fn(self, output)
++        print(f"[WorkerGroup] {method_name} collect done in {time.time()-t0:.1f}s", flush=True)
+         return output
+ 
+     return func
+diff --git a/verl/trainer/config/ppo_trainer.yaml b/verl/trainer/config/ppo_trainer.yaml
+index 320edec9..c691625b 100644
+--- a/verl/trainer/config/ppo_trainer.yaml
++++ b/verl/trainer/config/ppo_trainer.yaml
+@@ -93,6 +93,7 @@ actor_rollout_ref:
+     max_num_batched_tokens: 8192
+     max_model_len: null
+     max_num_seqs: 1024
++    swap_space: 4
+     log_prob_micro_batch_size: null # will be deprecated, use log_prob_micro_batch_size_per_gpu
+     log_prob_micro_batch_size_per_gpu: null
+     log_prob_use_dynamic_bsz: ${actor_rollout_ref.actor.use_dynamic_bsz}
+diff --git a/verl/trainer/ppo/ray_trainer.py b/verl/trainer/ppo/ray_trainer.py
+index 7d83a8f5..e0edf9e4 100644
+--- a/verl/trainer/ppo/ray_trainer.py
++++ b/verl/trainer/ppo/ray_trainer.py
+@@ -567,6 +567,7 @@ class RayPPOTrainer(object):
+             test_batch = test_batch.union(test_output_gen_batch)
+ 
+             # evaluate using reward_function
++            test_batch.meta_info['global_steps'] = self.global_steps
+             result = self.val_reward_fn(test_batch, return_dict=True)
+             reward_tensor = result["reward_tensor"]
+             scores = reward_tensor.sum(-1).cpu().tolist()
+@@ -915,6 +916,7 @@ class RayPPOTrainer(object):
+                         # we combine with rule-based rm
+                         reward_extra_infos_dict: dict[str, list]
+                         try:
++                            batch.meta_info['global_steps'] = self.global_steps
+                             reward_result = self.reward_fn(batch, return_dict=True)
+                             reward_tensor = reward_result['reward_tensor']
+                             reward_extra_infos_dict = reward_result['reward_extra_info']
+diff --git a/verl/utils/dataset/rl_dataset.py b/verl/utils/dataset/rl_dataset.py
+index 0fa1f2b1..3172794b 100644
+--- a/verl/utils/dataset/rl_dataset.py
++++ b/verl/utils/dataset/rl_dataset.py
+@@ -139,7 +139,8 @@ class RLHFDataset(Dataset):
+             tokenizer = self.tokenizer
+             prompt_key = self.prompt_key
+             self.dataframe = self.dataframe.filter(
+-                lambda doc: len(tokenizer.apply_chat_template(doc[prompt_key], add_generation_prompt=True)
++                lambda doc: len(tokenizer.apply_chat_template(doc[prompt_key], add_generation_prompt=True,
++                                                              enable_thinking=False)
+                                ) <= self.max_prompt_length,
+                 num_proc=self.num_workers,
+                 desc=f"Filtering prompts longer than {self.max_prompt_length} tokens")
+@@ -166,7 +167,7 @@ class RLHFDataset(Dataset):
+ 
+         chat = row_dict.pop(self.prompt_key)
+ 
+-        prompt_with_chat_template = self.tokenizer.apply_chat_template(chat, add_generation_prompt=True, tokenize=False)
++        prompt_with_chat_template = self.tokenizer.apply_chat_template(chat, add_generation_prompt=True, tokenize=False, enable_thinking=False)
+ 
+         is_multi_modal = self.image_key in row_dict
+         if is_multi_modal:  # expand image token
+diff --git a/verl/workers/fsdp_workers.py b/verl/workers/fsdp_workers.py
+index bd1df7c4..f3fdc289 100644
+--- a/verl/workers/fsdp_workers.py
++++ b/verl/workers/fsdp_workers.py
+@@ -493,6 +493,8 @@ class ActorRolloutRefWorker(Worker):
+     def generate_sequences(self, prompts: DataProto):
+         # Support all hardwares
+         prompts = prompts.to(torch.cuda.current_device())
++        is_validate = prompts.meta_info.get('validate', False)
++        print(f"[generate_sequences] validate={is_validate}, batch_size={prompts.batch.batch_size}", flush=True)
+ 
+         assert self._is_rollout
+         if self._is_offload_param:
+@@ -518,12 +520,16 @@ class ActorRolloutRefWorker(Worker):
+             log_gpu_memory_usage('After entering rollout sharding manager', logger=logger)
+ 
+             prompts = self.rollout_sharding_manager.preprocess_data(prompts)
++            print(f"[generate_sequences] validate={is_validate}, starting rollout.generate_sequences", flush=True)
+             output = self.rollout.generate_sequences(prompts=prompts)
++            print(f"[generate_sequences] validate={is_validate}, rollout.generate_sequences done", flush=True)
+             log_gpu_memory_usage('After rollout generation', logger=logger)
+ 
+             output = self.rollout_sharding_manager.postprocess_data(output)
+ 
++        print(f"[generate_sequences] validate={is_validate}, postprocess done, moving to cpu", flush=True)
+         output = output.to('cpu')
++        print(f"[generate_sequences] validate={is_validate}, output on cpu, returning", flush=True)
+ 
+         # clear kv cache
+         log_gpu_memory_usage('After generate_sequences', logger=logger)
+diff --git a/verl/workers/reward_manager/naive.py b/verl/workers/reward_manager/naive.py
+index ed50206f..ebfa7489 100644
+--- a/verl/workers/reward_manager/naive.py
++++ b/verl/workers/reward_manager/naive.py
+@@ -16,17 +16,28 @@ from verl import DataProto
+ from verl.utils.reward_score import _default_compute_score
+ import torch
+ from collections import defaultdict
++import os
++import json
+ 
+ 
+ class NaiveRewardManager:
+     """The reward manager.
+     """
+ 
+-    def __init__(self, tokenizer, num_examine, compute_score=None, reward_fn_key='data_source') -> None:
++    def __init__(self, tokenizer, num_examine, compute_score=None, reward_fn_key='data_source',
++                 save_dir=None, save_tag='train') -> None:
+         self.tokenizer = tokenizer
+         self.num_examine = num_examine  # the number of batches of decoded responses to print to the console
+         self.compute_score = compute_score or _default_compute_score
+         self.reward_fn_key = reward_fn_key
++        # Dump every rollout sample (prompt/response/ground_truth/score) to JSONL on disk,
++        # one file per __call__ (== one training/validation step). num_examine only prints to
++        # the console; this persists the full batch so rollouts can be inspected after the fact.
++        self.save_dir = save_dir
++        self.save_tag = save_tag
++        self._call_count = 0
++        if self.save_dir is not None:
++            os.makedirs(self.save_dir, exist_ok=True)
+ 
+     def __call__(self, data: DataProto, return_dict=False):
+         """We will expand this function gradually based on the available datasets"""
+@@ -43,6 +54,15 @@ class NaiveRewardManager:
+ 
+         already_print_data_sources = {}
+ 
++        self._call_count += 1
++        dump_fh = None
++        if self.save_dir is not None:
++            step = data.meta_info.get('global_steps', self._call_count)
++            dump_path = os.path.join(self.save_dir, f'{self.save_tag}_step{step}.jsonl')
++            # append: validation runs reward over multiple test batches within one step,
++            # so accumulate them into the same step file rather than overwriting.
++            dump_fh = open(dump_path, 'a')
++
+         for i in range(len(data)):
+             data_item = data[i]  # DataProtoItem
+ 
+@@ -84,6 +104,17 @@ class NaiveRewardManager:
+ 
+             reward_tensor[i, valid_response_length - 1] = reward
+ 
++            if dump_fh is not None:
++                dump_fh.write(json.dumps({
++                    'idx': i,
++                    'data_source': str(data_source),
++                    'prompt': prompt_str,
++                    'response': response_str,
++                    'ground_truth': str(ground_truth),
++                    'score': reward,
++                    'response_length': int(valid_response_length),
++                }, ensure_ascii=False) + '\n')
++
+             if data_source not in already_print_data_sources:
+                 already_print_data_sources[data_source] = 0
+ 
+@@ -98,6 +129,9 @@ class NaiveRewardManager:
+                 else:
+                     print(f"[score]", score)
+ 
++        if dump_fh is not None:
++            dump_fh.close()
++
+         if return_dict:
+             return {
+                 "reward_tensor": reward_tensor,
+diff --git a/verl/workers/rollout/vllm_rollout/vllm_rollout_spmd.py b/verl/workers/rollout/vllm_rollout/vllm_rollout_spmd.py
+index 6df1cc3a..573fab27 100644
+--- a/verl/workers/rollout/vllm_rollout/vllm_rollout_spmd.py
++++ b/verl/workers/rollout/vllm_rollout/vllm_rollout_spmd.py
+@@ -41,6 +41,17 @@ from vllm.distributed import parallel_state as vllm_ps
+ from vllm import LLM, SamplingParams
+ from verl.third_party.vllm import vllm_version
+ 
++# The shared FSx venv's vllm registry.py gets clobbered by concurrent jobs back to a
++# build predating Qwen3 registration, while qwen3.py itself remains present. Without the
++# arch entry, vLLM silently falls back to the generic TransformersModel backend, whose
++# weight-name prefixing drops the untied lm_head during FSDP->vLLM sync (loaded 398 /
++# gathered 399) -> random vocab projection -> garbage rollouts from token 1 -> full-length
++# degenerate sequences -> compute_log_prob host-OOM. Re-register the native class at import
++# time so it survives clobbering without editing the shared venv.
++from vllm import ModelRegistry as _VerlModelRegistry
++if "Qwen3ForCausalLM" not in _VerlModelRegistry.get_supported_archs():
++    _VerlModelRegistry.register_model("Qwen3ForCausalLM", "vllm.model_executor.models.qwen3:Qwen3ForCausalLM")
++
+ # TODO
+ # 1. support pp in vllm
+ # 2. passing tokenizer is not necessary? no encoding/decoding is happending here
+@@ -123,6 +134,8 @@ class vLLMRollout(BaseRollout):
+             load_format=load_format,
+             disable_log_stats=config.disable_log_stats,
+             max_num_batched_tokens=max_num_batched_tokens,
++            max_num_seqs=self.config.get('max_num_seqs', 256),
++            swap_space=self.config.get('swap_space', 4),
+             enable_chunked_prefill=config.enable_chunked_prefill,
+             enable_prefix_caching=True,
+             trust_remote_code=trust_remote_code,
+diff --git a/verl/workers/sharding_manager/fsdp_vllm.py b/verl/workers/sharding_manager/fsdp_vllm.py
+index 266a0a92..510a3ff1 100644
+--- a/verl/workers/sharding_manager/fsdp_vllm.py
++++ b/verl/workers/sharding_manager/fsdp_vllm.py
+@@ -38,6 +38,7 @@ logger.setLevel(os.getenv('VERL_PPO_LOGGING_LEVEL', 'WARN'))
+ 
+ 
+ class FSDPVLLMShardingManager(BaseShardingManager):
++    _call_count = 0
+ 
+     def __init__(self,
+                  module: FSDP,
+@@ -76,19 +77,19 @@ class FSDPVLLMShardingManager(BaseShardingManager):
+             self.gen_random_states = None
+ 
+     def __enter__(self):
+-        # NOTE: Basically, we only need `torch.cuda.empty_cache()` before vllm wake_up and
+-        # after vllm sleep, since vllm has its own caching memory allocator CuMemAllocator.
+-        # Out of vllm scope, we should avoid empty cache to let pytorch using caching memory
+-        # to speed up memory allocations.
+-        #
+-        # pytorch: https://pytorch.org/docs/stable/notes/cuda.html#memory-management
+-        # vllm: https://github.com/vllm-project/vllm/blob/v0.7.3/vllm/device_allocator/cumem.py#L103
++        import sys, time
++        FSDPVLLMShardingManager._call_count += 1
++        call_id = FSDPVLLMShardingManager._call_count
++        rank = torch.distributed.get_rank() if torch.distributed.is_initialized() else -1
++        tag = f"[SM call={call_id} rank={rank}]"
++        print(f"{tag} __enter__ starting", flush=True)
+         torch.cuda.empty_cache()
+ 
++        print(f"{tag} calling state_dict()", flush=True)
+         log_gpu_memory_usage('Before state_dict() in sharding manager memory', logger=logger)
+         params = self.module.state_dict()
++        print(f"{tag} state_dict() done, {len(params)} params", flush=True)
+         log_gpu_memory_usage('After state_dict() in sharding manager memory', logger=logger)
+-        # Copy, not share memory
+         load_format = 'hf' if self.full_params else 'dtensor'
+ 
+         if vllm_version in ('0.4.2', '0.5.4', '0.6.3'):
+@@ -97,17 +98,20 @@ class FSDPVLLMShardingManager(BaseShardingManager):
+             del params
+         else:
+             if version.parse(VLLM_VERSION) >= version.parse("0.8.3"):
+-                # wake up only weights
++                print(f"{tag} calling wake_up(weights)", flush=True)
+                 self.inference_engine.wake_up(tags=["weights"])
+-                # update model params
++                print(f"{tag} wake_up(weights) done", flush=True)
++                print(f"{tag} calling update_params()", flush=True)
+                 self.update_params(params)
++                print(f"{tag} update_params() done", flush=True)
+ 
+                 log_gpu_memory_usage('After sync model weights in sharding manager', logger=logger)
+                 del params
+                 torch.cuda.empty_cache()
+ 
+-                # wake up kv
++                print(f"{tag} calling wake_up(kv_cache)", flush=True)
+                 self.inference_engine.wake_up(tags=["kv_cache"])
++                print(f"{tag} wake_up(kv_cache) done", flush=True)
+             else:
+                 self.inference_engine.wake_up()
+                 self.update_params(params)
+@@ -116,24 +120,23 @@ class FSDPVLLMShardingManager(BaseShardingManager):
+ 
+         log_gpu_memory_usage('After del state_dict and empty_cache in sharding manager', logger=logger)
+ 
+-        # TODO: offload FSDP model weights
+-        # self.module.cpu()
+-        # torch.cuda.empty_cache()
+-        # if torch.distributed.get_rank() == 0:
+-        # print(f'after model to cpu in sharding manager memory allocated: {torch.cuda.memory_allocated() / 1e9}GB, reserved: {torch.cuda.memory_reserved() / 1e9}GB')
+-
+-        # important: need to manually set the random states of each tp to be identical.
+         if self.device_mesh is not None:
+             self.torch_random_states = torch.cuda.get_rng_state()
+             torch.cuda.set_rng_state(self.gen_random_states)
+ 
+     def __exit__(self, exc_type, exc_value, traceback):
++        import sys, time
++        rank = torch.distributed.get_rank() if torch.distributed.is_initialized() else -1
++        call_id = FSDPVLLMShardingManager._call_count
++        tag = f"[SM call={call_id} rank={rank}]"
++        print(f"{tag} __exit__ starting", flush=True)
+         log_gpu_memory_usage('Before vllm offload in sharding manager', logger=logger)
+-        # TODO(ZSL): check this
+         if vllm_version in ('0.4.2', '0.5.4', '0.6.3'):
+             self.inference_engine.offload_model_weights()
+         else:
++            print(f"{tag} calling sleep(level=1)", flush=True)
+             self.inference_engine.sleep(level=1)
++            print(f"{tag} sleep(level=1) done", flush=True)
+         log_gpu_memory_usage('After vllm offload in sharding manager', logger=logger)
+ 
+         # self.module.to('cuda')
+@@ -172,13 +175,29 @@ class FSDPVLLMShardingManager(BaseShardingManager):
+         return data.chunk(chunks=self.tp_size)[self.tp_rank]
+ 
+     def update_params(self, updated_params):
++        rank = torch.distributed.get_rank() if torch.distributed.is_initialized() else -1
++        call_id = FSDPVLLMShardingManager._call_count
++        tag = f"[SM call={call_id} rank={rank}]"
++        print(f"{tag} update_params starting", flush=True)
+         model = self.inference_engine.llm_engine.model_executor.driver_worker.worker.model_runner.model
+         world_size = torch.distributed.get_world_size()
++        print(f"{tag} update_params world_size={world_size}, arch={model.config.architectures}", flush=True)
+         if model.config.architectures[0] in ['DeepseekV2ForCausalLM', 'DeepseekV3ForCausalLM']:
+             loaded_params = patched_ds_v3_load_weights(
+                 model, ((name, param.full_tensor() if world_size != 1 and hasattr(param, 'full_tensor') else param)
+                         for name, param in updated_params.items()))
+         else:
+-            loaded_params = model.load_weights(
+-                ((name, param.full_tensor() if world_size != 1 else param) for name, param in updated_params.items()))
+-        logger.info(f"vLLM load weights, loaded_params: {len(loaded_params)}")
++            param_count = 0
++            def _param_iter():
++                nonlocal param_count
++                for name, param in updated_params.items():
++                    if world_size != 1:
++                        gathered = param.full_tensor()
++                    else:
++                        gathered = param
++                    param_count += 1
++                    if param_count % 50 == 0:
++                        print(f"{tag} update_params gathered {param_count} params, last={name}", flush=True)
++                    yield name, gathered
++            loaded_params = model.load_weights(_param_iter())
++        print(f"{tag} update_params loaded {len(loaded_params)} params (gathered {param_count})", flush=True)
