@@ -11,14 +11,19 @@ c = []
 
 c.append(new_markdown_cell(
     "# Two-Expert Debate — method comparison\n\n"
-    "Per-benchmark, per-subfield accuracy across **five methods**, all apples-to-apples on the "
+    "Per-benchmark, per-subfield accuracy across methods, all apples-to-apples on the "
     "*same items* with the *same* Round-1 prompt (thinking-off, temp 0.7, top-p 0.95):\n\n"
     "| method | what it is |\n|---|---|\n"
     "| `physics_only` | physics 1-epoch expert (`hf_step_25`), Round-1 answer |\n"
     "| `chemistry_only` | chemistry 1-epoch expert (`hf_step_25`), Round-1 answer |\n"
-    "| `mixed` | mixed-dataset 1-epoch model (`hf_step_51`), same Round-1 prompt |\n"
-    "| `cooperate` | two-expert cooperate protocol, final answer |\n"
-    "| `debate` | two-expert debate protocol, final answer |\n\n"
+    "| `mixed` | mixed-dataset 1-epoch model (`hf_step_51`), single Round-1 answer |\n"
+    "| `cooperate` | two-expert (physics+chem) cooperate protocol, final answer |\n"
+    "| `debate` | two-expert (physics+chem) debate protocol, final answer |\n"
+    "| `mix_cooperate` | mixed model self-cooperate: two independent samples of `hf_step_51` (served as mix-a/mix-b), final answer |\n"
+    "| `mix_debate` | mixed model self-debate: two independent samples of `hf_step_51` (served as mix-a/mix-b), final answer |\n\n"
+    "The `mix_*` columns isolate the *protocol* effect from the *expert-diversity* effect: "
+    "both agents share identical weights, so any gain over single-shot `mixed` comes purely "
+    "from multi-sample cooperate/debate, not from complementary specialists.\n\n"
     "Benchmarks: MMLU-Pro (all 14 categories), SuperGPQA (all disciplines), GPQA-Diamond. "
     "Best method per row is bolded/green. Source: `code/General-Reasoner/multiagent/runs/` + `eval/all_buckets.jsonl`."))
 

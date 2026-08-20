@@ -1,15 +1,15 @@
-subfield,base,physics_only,chemistry_only,mixed,cooperate,debate,n
-Organic Chemistry,27.1,27.1,25.7,25.7,25.7,25.7,70.0
-Quantum Mechanics,45.8,50.0,45.8,45.8,50.0,54.2,24.0
-Physics (general),36.8,36.8,36.8,36.8,36.8,36.8,19.0
-Chemistry (general),36.8,31.6,26.3,31.6,26.3,26.3,19.0
-Molecular Biology,33.3,33.3,33.3,33.3,33.3,33.3,15.0
-High-energy particle physics,23.1,23.1,15.4,15.4,23.1,23.1,13.0
-Astrophysics,38.5,30.8,30.8,38.5,30.8,30.8,13.0
-Relativistic Mechanics,42.9,42.9,42.9,42.9,42.9,42.9,7.0
-Electromagnetism and Photonics,50.0,50.0,50.0,33.3,50.0,50.0,6.0
-Genetics,25.0,25.0,25.0,25.0,25.0,25.0,4.0
-Condensed Matter Physics,100.0,100.0,100.0,100.0,100.0,100.0,1.0
-Optics and Acoustics,0.0,0.0,0.0,0.0,0.0,0.0,1.0
-Inorganic Chemistry,0.0,0.0,0.0,0.0,0.0,0.0,1.0
-ALL,33.7,33.2,31.1,31.6,32.1,32.6,193.0
+subfield,base,physics_only,chemistry_only,mixed,cooperate,debate,mix_cooperate,mix_debate,n
+Organic Chemistry,27.1,27.1,25.7,25.7,25.7,25.7,27.1,27.1,70.0
+Quantum Mechanics,45.8,50.0,45.8,45.8,50.0,54.2,58.3,54.2,24.0
+Physics (general),36.8,36.8,36.8,36.8,36.8,36.8,52.6,52.6,19.0
+Chemistry (general),36.8,31.6,26.3,31.6,26.3,26.3,36.8,36.8,19.0
+Molecular Biology,33.3,33.3,33.3,33.3,33.3,33.3,33.3,33.3,15.0
+High-energy particle physics,23.1,23.1,15.4,15.4,23.1,23.1,23.1,15.4,13.0
+Astrophysics,38.5,30.8,30.8,38.5,30.8,30.8,30.8,23.1,13.0
+Relativistic Mechanics,42.9,42.9,42.9,42.9,42.9,42.9,42.9,42.9,7.0
+Electromagnetism and Photonics,50.0,50.0,50.0,33.3,50.0,50.0,33.3,33.3,6.0
+Genetics,25.0,25.0,25.0,25.0,25.0,25.0,25.0,25.0,4.0
+Condensed Matter Physics,100.0,100.0,100.0,100.0,100.0,100.0,100.0,100.0,1.0
+Optics and Acoustics,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0
+Inorganic Chemistry,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,1.0
+ALL,33.7,33.2,31.1,31.6,32.1,32.6,35.8,34.2,193.0

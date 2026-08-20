@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 """Comparison analysis for the two-expert debate experiment.
 
-Builds, per benchmark and per subfield, an accuracy table across five methods:
-    physics_only, chemistry_only, mixed, cooperate, debate
+Builds, per benchmark and per subfield, an accuracy table across methods:
+    physics_only, chemistry_only, mixed, cooperate, debate, mix_cooperate, mix_debate
 
 physics_only / chemistry_only are each expert's Round-1 answer (from the debate run,
 so identical items + prompt as cooperate/debate); mixed is the mixed-dataset checkpoint
-scored with the same Round-1 prompt (runs/mix_preds.jsonl); cooperate/debate are the
-protocol finals. All five are therefore apples-to-apples on the same items.
+scored once with the same Round-1 prompt (runs/mix_preds.jsonl); cooperate/debate are the
+two-expert (physics+chem) protocol finals; mix_cooperate/mix_debate are the SAME mixed
+checkpoint served under two names (mix-a/mix-b) self-cooperating / self-debating. All are
+apples-to-apples on the same items.
 
 Data sources (code/General-Reasoner/multiagent/runs/):
     cooperate.jsonl (or cooperate.*.jsonl shards)  -> physics_only, chemistry_only, cooperate
     debate.jsonl    (or debate.*.jsonl shards)     -> debate
+    mix_cooperate.jsonl / mix_debate.jsonl         -> mix_cooperate / mix_debate
     mix_preds.jsonl                                -> mixed
     ../eval/all_buckets.jsonl                       -> id -> source/field/subfield join
 """
@@ -27,7 +30,8 @@ MA = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # code/Genera
 RUNS = os.path.join(MA, "runs")
 EVAL = os.path.join(MA, "eval", "all_buckets.jsonl")
 
-METHODS = ["base", "physics_only", "chemistry_only", "mixed", "cooperate", "debate"]
+METHODS = ["base", "physics_only", "chemistry_only", "mixed",
+           "cooperate", "debate", "mix_cooperate", "mix_debate"]
 SOURCES = ["mmlupro", "supergpqa", "gpqa"]
 
 
@@ -62,6 +66,10 @@ def load_all():
     meta = load_meta()
     coop = _read("cooperate.*.jsonl", "cooperate.jsonl")
     deb = _read("debate.*.jsonl", "debate.jsonl")
+    # mix self-cooperate / self-debate: both agents are the mixed checkpoint served under
+    # two names (mix-a/mix-b). Protocol records like coop/deb; join by id on final_correct.
+    mix_coop = _read("mix_cooperate.*.jsonl", "mix_cooperate.jsonl")
+    mix_deb = _read("mix_debate.*.jsonl", "mix_debate.jsonl")
 
     def _single(fname):   # single-model preds: id -> 0/1
         d = {}
@@ -86,6 +94,12 @@ def load_all():
     for rec in deb:
         if rec["id"] in rows:
             rows[rec["id"]]["debate"] = int(rec["final_correct"])
+    for rec in mix_coop:
+        if rec["id"] in rows:
+            rows[rec["id"]]["mix_cooperate"] = int(rec["final_correct"])
+    for rec in mix_deb:
+        if rec["id"] in rows:
+            rows[rec["id"]]["mix_debate"] = int(rec["final_correct"])
     for i, v in mix.items():
         if i in rows:
             rows[i]["mixed"] = v

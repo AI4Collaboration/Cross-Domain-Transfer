@@ -135,5 +135,6 @@ checkpoints/
 eval_results/
 outputs/
 
-# multiagent: large regenerable Round-1 cache (>100MB, rebuildable by rerunning)
-multiagent/runs/r1_cache*.json
+# multiagent: large regenerable Round-1 caches (>100MB, rebuildable by rerunning).
+# Matches r1_cache.json, r1_cache_snap_*.json, and the mix_r1_cache.json variant.
+multiagent/runs/*r1_cache*.json

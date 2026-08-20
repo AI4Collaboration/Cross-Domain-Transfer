@@ -1,5 +1,5 @@
-field,base,physics_only,chemistry_only,mixed,cooperate,debate,n
-Chemistry,28.9,27.8,25.6,26.7,25.6,25.6,90.0
-Physics,39.3,39.3,36.9,36.9,39.3,40.5,84.0
-Biology,31.6,31.6,31.6,31.6,31.6,31.6,19.0
-ALL,33.7,33.2,31.1,31.6,32.1,32.6,193.0
+field,base,physics_only,chemistry_only,mixed,cooperate,debate,mix_cooperate,mix_debate,n
+Chemistry,28.9,27.8,25.6,26.7,25.6,25.6,28.9,28.9,90.0
+Physics,39.3,39.3,36.9,36.9,39.3,40.5,44.0,40.5,84.0
+Biology,31.6,31.6,31.6,31.6,31.6,31.6,31.6,31.6,19.0
+ALL,33.7,33.2,31.1,31.6,32.1,32.6,35.8,34.2,193.0
