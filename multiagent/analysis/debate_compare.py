@@ -27,7 +27,7 @@ MA = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # code/Genera
 RUNS = os.path.join(MA, "runs")
 EVAL = os.path.join(MA, "eval", "all_buckets.jsonl")
 
-METHODS = ["physics_only", "chemistry_only", "mixed", "cooperate", "debate"]
+METHODS = ["base", "physics_only", "chemistry_only", "mixed", "cooperate", "debate"]
 SOURCES = ["mmlupro", "supergpqa", "gpqa"]
 
 
@@ -62,12 +62,17 @@ def load_all():
     meta = load_meta()
     coop = _read("cooperate.*.jsonl", "cooperate.jsonl")
     deb = _read("debate.*.jsonl", "debate.jsonl")
-    mix = {}
-    mp = os.path.join(RUNS, "mix_preds.jsonl")
-    if os.path.exists(mp):
-        for line in open(mp):
-            r = json.loads(line)
-            mix[r["id"]] = int(r["correct"])
+
+    def _single(fname):   # single-model preds: id -> 0/1
+        d = {}
+        p = os.path.join(RUNS, fname)
+        if os.path.exists(p):
+            for line in open(p):
+                r = json.loads(line)
+                d[r["id"]] = int(r["correct"])
+        return d
+    mix = _single("mix_preds.jsonl")
+    base = _single("base_preds.jsonl")
 
     rows = {}
     for rec in coop:
@@ -84,6 +89,9 @@ def load_all():
     for i, v in mix.items():
         if i in rows:
             rows[i]["mixed"] = v
+    for i, v in base.items():
+        if i in rows:
+            rows[i]["base"] = v
     return pd.DataFrame(rows.values())
 
 
