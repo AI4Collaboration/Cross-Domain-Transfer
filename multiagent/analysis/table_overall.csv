@@ -1,4 +1,4 @@
-benchmark,n,base,physics_expert,chemistry_expert,biology_expert,physchem_mix,physbio_mix,chembio_mix,physchem_cooperate,physchem_debate,physbio_cooperate,physbio_debate,chembio_cooperate,chembio_debate,physchem_mix_self_coop,physchem_mix_self_debate,physbio_mix_self_coop,physbio_mix_self_debate
-mmlupro,11999,42.9,43.2,42.9,42.8,43.0,42.9,42.9,46.0,45.9,45.8,45.7,45.4,45.3,45.5,45.4,45.4,45.4
-supergpqa,26407,25.3,25.4,25.4,25.3,25.3,25.3,25.4,26.7,26.6,26.6,26.3,26.5,26.3,26.4,26.3,26.6,26.4
-gpqa,193,33.7,33.2,31.1,32.6,31.6,32.6,33.2,32.1,32.6,35.8,34.2,33.7,35.2,35.8,34.2,34.7,34.2
+benchmark,n,base,physics_expert,chemistry_expert,biology_expert,physchem_mix,physbio_mix,chembio_mix,physchem_cooperate,physchem_debate,physbio_cooperate,physbio_debate,chembio_cooperate,chembio_debate,physchem_mix_self_coop,physchem_mix_self_debate,physbio_mix_self_coop,physbio_mix_self_debate,chembio_mix_self_coop,chembio_mix_self_debate
+mmlupro,11999,42.9,43.2,42.9,42.8,43.0,42.9,42.9,46.0,45.9,45.8,45.7,45.4,45.3,45.5,45.4,45.4,45.4,45.2,45.2
+supergpqa,26407,25.3,25.4,25.4,25.3,25.3,25.3,25.4,26.7,26.6,26.6,26.3,26.5,26.3,26.4,26.3,26.6,26.4,26.4,26.3
+gpqa,193,33.7,33.2,31.1,32.6,31.6,32.6,33.2,32.1,32.6,35.8,34.2,33.7,35.2,35.8,34.2,34.7,34.2,35.8,34.7

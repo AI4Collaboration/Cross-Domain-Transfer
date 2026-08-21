@@ -36,7 +36,8 @@ METHODS = ["base", "physics_expert", "chemistry_expert", "biology_expert",
            "physbio_cooperate", "physbio_debate",
            "chembio_cooperate", "chembio_debate",
            "physchem_mix_self_coop", "physchem_mix_self_debate",
-           "physbio_mix_self_coop", "physbio_mix_self_debate"]
+           "physbio_mix_self_coop", "physbio_mix_self_debate",
+           "chembio_mix_self_coop", "chembio_mix_self_debate"]
 SOURCES = ["mmlupro", "supergpqa", "gpqa"]
 
 
@@ -82,6 +83,8 @@ def load_all():
     chembio_deb = _read("chembio_debate.*.jsonl", "chembio_debate.jsonl")
     physbiomix_coop = _read("physbio_mix_self_cooperate.*.jsonl", "physbio_mix_self_cooperate.jsonl")
     physbiomix_deb = _read("physbio_mix_self_debate.*.jsonl", "physbio_mix_self_debate.jsonl")
+    chembiomix_coop = _read("chembio_mix_self_cooperate.*.jsonl", "chembio_mix_self_cooperate.jsonl")
+    chembiomix_deb = _read("chembio_mix_self_debate.*.jsonl", "chembio_mix_self_debate.jsonl")
 
     def _single(fname):   # single-model preds: id -> 0/1
         d = {}
@@ -129,7 +132,9 @@ def load_all():
     for col, recs in (("physbio_cooperate", physbio_coop), ("physbio_debate", physbio_deb),
                       ("chembio_cooperate", chembio_coop), ("chembio_debate", chembio_deb),
                       ("physbio_mix_self_coop", physbiomix_coop),
-                      ("physbio_mix_self_debate", physbiomix_deb)):
+                      ("physbio_mix_self_debate", physbiomix_deb),
+                      ("chembio_mix_self_coop", chembiomix_coop),
+                      ("chembio_mix_self_debate", chembiomix_deb)):
         for rec in recs:
             if rec["id"] in rows:
                 rows[rec["id"]][col] = int(rec["final_correct"])
