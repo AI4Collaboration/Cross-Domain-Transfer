@@ -30,7 +30,8 @@ MA = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # code/Genera
 RUNS = os.path.join(MA, "runs")
 EVAL = os.path.join(MA, "eval", "all_buckets.jsonl")
 
-METHODS = ["base", "physics_only", "chemistry_only", "mixed",
+METHODS = ["base", "physics_only", "chemistry_only", "biology_only", "mixed",
+           "physbio_mix", "chembio_mix",
            "cooperate", "debate", "mix_cooperate", "mix_debate"]
 SOURCES = ["mmlupro", "supergpqa", "gpqa"]
 
@@ -81,6 +82,9 @@ def load_all():
         return d
     mix = _single("mix_preds.jsonl")
     base = _single("base_preds.jsonl")
+    biology = _single("biology_preds.jsonl")       # biology 1-epoch single-domain expert
+    physbio = _single("physbio_preds.jsonl")       # physics+biology 50/50 mixed-data model
+    chembio = _single("chembio_preds.jsonl")       # chemistry+biology 50/50 mixed-data model
 
     rows = {}
     for rec in coop:
@@ -106,6 +110,11 @@ def load_all():
     for i, v in base.items():
         if i in rows:
             rows[i]["base"] = v
+    for name, d in (("biology_only", biology), ("physbio_mix", physbio),
+                    ("chembio_mix", chembio)):
+        for i, v in d.items():
+            if i in rows:
+                rows[i][name] = v
     return pd.DataFrame(rows.values())
 
 
