@@ -1,4 +1,4 @@
-field,base,physics_only,chemistry_only,biology_only,mixed,physbio_mix,chembio_mix,cooperate,debate,mix_cooperate,mix_debate,n
+field,base,physics_expert,chemistry_expert,biology_expert,physchem_mix,physbio_mix,chembio_mix,physchem_cooperate,physchem_debate,physchem_mix_self_coop,physchem_mix_self_debate,n
 Chemistry,28.9,27.8,25.6,27.8,26.7,26.7,28.9,25.6,25.6,28.9,28.9,90.0
 Physics,39.3,39.3,36.9,38.1,36.9,39.3,38.1,39.3,40.5,44.0,40.5,84.0
 Biology,31.6,31.6,31.6,31.6,31.6,31.6,31.6,31.6,31.6,31.6,31.6,19.0

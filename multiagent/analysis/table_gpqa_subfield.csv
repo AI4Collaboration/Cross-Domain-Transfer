@@ -1,4 +1,4 @@
-subfield,base,physics_only,chemistry_only,biology_only,mixed,physbio_mix,chembio_mix,cooperate,debate,mix_cooperate,mix_debate,n
+subfield,base,physics_expert,chemistry_expert,biology_expert,physchem_mix,physbio_mix,chembio_mix,physchem_cooperate,physchem_debate,physchem_mix_self_coop,physchem_mix_self_debate,n
 Organic Chemistry,27.1,27.1,25.7,25.7,25.7,24.3,25.7,25.7,25.7,27.1,27.1,70.0
 Quantum Mechanics,45.8,50.0,45.8,45.8,45.8,50.0,50.0,50.0,54.2,58.3,54.2,24.0
 Physics (general),36.8,36.8,36.8,36.8,36.8,36.8,36.8,36.8,36.8,52.6,52.6,19.0

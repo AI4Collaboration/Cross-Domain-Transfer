@@ -30,9 +30,10 @@ MA = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # code/Genera
 RUNS = os.path.join(MA, "runs")
 EVAL = os.path.join(MA, "eval", "all_buckets.jsonl")
 
-METHODS = ["base", "physics_only", "chemistry_only", "biology_only", "mixed",
+METHODS = ["base", "physics_expert", "chemistry_expert", "biology_expert", "physchem_mix",
            "physbio_mix", "chembio_mix",
-           "cooperate", "debate", "mix_cooperate", "mix_debate"]
+           "physchem_cooperate", "physchem_debate",
+           "physchem_mix_self_coop", "physchem_mix_self_debate"]
 SOURCES = ["mmlupro", "supergpqa", "gpqa"]
 
 
@@ -92,25 +93,25 @@ def load_all():
         m = meta.get(i, {})
         rows[i] = {"id": i, "source": m.get("source"), "field": m.get("field"),
                    "subfield": m.get("subfield"), "bucket": rec.get("bucket"),
-                   "physics_only": int(_expert(rec, "physics-expert")),
-                   "chemistry_only": int(_expert(rec, "chemistry-expert")),
-                   "cooperate": int(rec["final_correct"])}
+                   "physics_expert": int(_expert(rec, "physics-expert")),
+                   "chemistry_expert": int(_expert(rec, "chemistry-expert")),
+                   "physchem_cooperate": int(rec["final_correct"])}
     for rec in deb:
         if rec["id"] in rows:
-            rows[rec["id"]]["debate"] = int(rec["final_correct"])
+            rows[rec["id"]]["physchem_debate"] = int(rec["final_correct"])
     for rec in mix_coop:
         if rec["id"] in rows:
-            rows[rec["id"]]["mix_cooperate"] = int(rec["final_correct"])
+            rows[rec["id"]]["physchem_mix_self_coop"] = int(rec["final_correct"])
     for rec in mix_deb:
         if rec["id"] in rows:
-            rows[rec["id"]]["mix_debate"] = int(rec["final_correct"])
+            rows[rec["id"]]["physchem_mix_self_debate"] = int(rec["final_correct"])
     for i, v in mix.items():
         if i in rows:
-            rows[i]["mixed"] = v
+            rows[i]["physchem_mix"] = v
     for i, v in base.items():
         if i in rows:
             rows[i]["base"] = v
-    for name, d in (("biology_only", biology), ("physbio_mix", physbio),
+    for name, d in (("biology_expert", biology), ("physbio_mix", physbio),
                     ("chembio_mix", chembio)):
         for i, v in d.items():
             if i in rows:
