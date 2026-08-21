@@ -1,5 +1,5 @@
-field,base,physics_expert,chemistry_expert,biology_expert,physchem_mix,physbio_mix,chembio_mix,physchem_cooperate,physchem_debate,physchem_mix_self_coop,physchem_mix_self_debate,n
-Chemistry,28.9,27.8,25.6,27.8,26.7,26.7,28.9,25.6,25.6,28.9,28.9,90.0
-Physics,39.3,39.3,36.9,38.1,36.9,39.3,38.1,39.3,40.5,44.0,40.5,84.0
-Biology,31.6,31.6,31.6,31.6,31.6,31.6,31.6,31.6,31.6,31.6,31.6,19.0
-ALL,33.7,33.2,31.1,32.6,31.6,32.6,33.2,32.1,32.6,35.8,34.2,193.0
+field,base,physics_expert,chemistry_expert,biology_expert,physchem_mix,physbio_mix,chembio_mix,physchem_cooperate,physchem_debate,physbio_cooperate,physbio_debate,chembio_cooperate,chembio_debate,physchem_mix_self_coop,physchem_mix_self_debate,physbio_mix_self_coop,physbio_mix_self_debate,n
+Chemistry,28.9,27.8,25.6,27.8,26.7,26.7,28.9,25.6,25.6,28.9,27.8,27.8,27.8,28.9,28.9,30.0,28.9,90.0
+Physics,39.3,39.3,36.9,38.1,36.9,39.3,38.1,39.3,40.5,44.0,41.7,39.3,41.7,44.0,40.5,40.5,40.5,84.0
+Biology,31.6,31.6,31.6,31.6,31.6,31.6,31.6,31.6,31.6,31.6,31.6,36.8,42.1,31.6,31.6,31.6,31.6,19.0
+ALL,33.7,33.2,31.1,32.6,31.6,32.6,33.2,32.1,32.6,35.8,34.2,33.7,35.2,35.8,34.2,34.7,34.2,193.0

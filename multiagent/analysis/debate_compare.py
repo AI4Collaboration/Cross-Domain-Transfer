@@ -30,10 +30,13 @@ MA = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # code/Genera
 RUNS = os.path.join(MA, "runs")
 EVAL = os.path.join(MA, "eval", "all_buckets.jsonl")
 
-METHODS = ["base", "physics_expert", "chemistry_expert", "biology_expert", "physchem_mix",
-           "physbio_mix", "chembio_mix",
+METHODS = ["base", "physics_expert", "chemistry_expert", "biology_expert",
+           "physchem_mix", "physbio_mix", "chembio_mix",
            "physchem_cooperate", "physchem_debate",
-           "physchem_mix_self_coop", "physchem_mix_self_debate"]
+           "physbio_cooperate", "physbio_debate",
+           "chembio_cooperate", "chembio_debate",
+           "physchem_mix_self_coop", "physchem_mix_self_debate",
+           "physbio_mix_self_coop", "physbio_mix_self_debate"]
 SOURCES = ["mmlupro", "supergpqa", "gpqa"]
 
 
@@ -72,6 +75,13 @@ def load_all():
     # two names (mix-a/mix-b). Protocol records like coop/deb; join by id on final_correct.
     mix_coop = _read("mix_cooperate.*.jsonl", "mix_cooperate.jsonl")
     mix_deb = _read("mix_debate.*.jsonl", "mix_debate.jsonl")
+    # cross-pair two-expert protocols + physbio-mix self-play (submit_pair_debate.sbatch)
+    physbio_coop = _read("physbio_cooperate.*.jsonl", "physbio_cooperate.jsonl")
+    physbio_deb = _read("physbio_debate.*.jsonl", "physbio_debate.jsonl")
+    chembio_coop = _read("chembio_cooperate.*.jsonl", "chembio_cooperate.jsonl")
+    chembio_deb = _read("chembio_debate.*.jsonl", "chembio_debate.jsonl")
+    physbiomix_coop = _read("physbio_mix_self_cooperate.*.jsonl", "physbio_mix_self_cooperate.jsonl")
+    physbiomix_deb = _read("physbio_mix_self_debate.*.jsonl", "physbio_mix_self_debate.jsonl")
 
     def _single(fname):   # single-model preds: id -> 0/1
         d = {}
@@ -116,6 +126,13 @@ def load_all():
         for i, v in d.items():
             if i in rows:
                 rows[i][name] = v
+    for col, recs in (("physbio_cooperate", physbio_coop), ("physbio_debate", physbio_deb),
+                      ("chembio_cooperate", chembio_coop), ("chembio_debate", chembio_deb),
+                      ("physbio_mix_self_coop", physbiomix_coop),
+                      ("physbio_mix_self_debate", physbiomix_deb)):
+        for rec in recs:
+            if rec["id"] in rows:
+                rows[rec["id"]][col] = int(rec["final_correct"])
     return pd.DataFrame(rows.values())
 
 
